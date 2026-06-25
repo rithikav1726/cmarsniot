@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Categories — CMARS</title>
+<link rel="stylesheet" href="global.css">
+<style>
+.page-bg { min-height:100vh; background:var(--bg); background-image:radial-gradient(ellipse 100% 50% at 50% 100%, rgba(0,80,180,0.07) 0%, transparent 70%); }
+.categories-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px,1fr)); gap:1.2rem; margin-top:2rem; }
+.cat-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  padding:1.6rem; cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden;
+}
+.cat-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  background:var(--cat-color, linear-gradient(90deg,#0080ff,#00c8b4));
+  opacity:0; transition:opacity 0.2s;
+}
+.cat-card:hover { border-color:rgba(0,128,255,0.3); transform:translateY(-3px); box-shadow:0 8px 30px rgba(0,0,0,0.3); }
+.cat-card:hover::before { opacity:1; }
+.cat-icon {
+  width:44px; height:44px; border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:1rem; font-size:22px;
+}
+.cat-name { font-size:1rem; font-weight:700; margin-bottom:4px; }
+.cat-desc { font-size:12px; color:var(--text-muted); line-height:1.5; margin-bottom:1rem; }
+.cat-count { font-size:12px; color:var(--text-sec); display:flex; align-items:center; gap:6px; }
+.cat-count strong { color:var(--text); font-size:1.1rem; }
+.cat-arrow { position:absolute; bottom:1.4rem; right:1.4rem; color:var(--text-muted); opacity:0; transition:all 0.2s; }
+.cat-card:hover .cat-arrow { opacity:1; color:var(--accent); transform:translateX(3px); }
+</style>
+</head>
+<body class="page-bg">
+<nav class="app-nav">
+  <a href="index.html" class="nav-logo">
+    <div class="logo-mark">CM</div>
+    <div><div class="logo-text">CMARS</div></div>
+  </a>
+  <div class="nav-breadcrumb">
+    <a href="projects.html">Projects</a>
+    <span class="sep">›</span>
+    <span class="current" id="bc-project">—</span>
+    <span class="sep">›</span>
+    <span class="current">Categories</span>
+  </div>
+  <div class="nav-actions">
+    <button class="btn" onclick="history.back()">← Back</button>
+  </div>
+</nav>
+
+<div class="page-body">
+  <div class="section-header">
+    <div>
+      <div class="section-title" id="page-title">Component Categories</div>
+      <div class="section-sub">Select a category to view its components</div>
+    </div>
+  </div>
+  <div class="categories-grid" id="cat-grid"></div>
+</div>
+
+<script src="store.js"></script>
+<script>
+const project = JSON.parse(sessionStorage.getItem('cmars_project') || 'null');
+if (!project) location.href = 'projects.html';
+
+document.getElementById('bc-project').textContent = project?.name || '';
+document.getElementById('page-title').textContent = `${project?.name} — Categories`;
+
+const CATEGORIES = [
+  { id:'Sensors',       label:'Sensors',            icon:'🌡️', color:'linear-gradient(135deg,#0080ff,#0050cc)', desc:'CTD, DO, Pressure-Temperature, Turbidity, Chemical sensors' },
+  { id:'Measurement',   label:'Measurement',         icon:'📡', color:'linear-gradient(135deg,#00c8b4,#0090a0)', desc:'DVL, Altimeters, ADCP, Echosounders, Multi-beam sonar' },
+  { id:'Navigation',    label:'Navigation',          icon:'🧭', color:'linear-gradient(135deg,#8b5cf6,#5b21b6)', desc:'INS, USBL, AHRS, Gyrocompasses, GPS modules' },
+  { id:'Communication', label:'Communication',       icon:'📶', color:'linear-gradient(135deg,#f59e0b,#b45309)', desc:'Acoustic modems, Ethernet switches, Fiber optic transceivers' },
+  { id:'Power',         label:'Power',               icon:'⚡', color:'linear-gradient(135deg,#ef4444,#991b1b)', desc:'Battery packs, DC-DC converters, Power distribution units' },
+  { id:'Cameras',       label:'Cameras & Vision',    icon:'📷', color:'linear-gradient(135deg,#10b981,#065f46)', desc:'HD cameras, Low-light cameras, Laser scalers, Lighting' },
+  { id:'Actuators',     label:'Actuators & Thrusters',icon:'🔩', color:'linear-gradient(135deg,#ec4899,#881337)', desc:'Thrusters, Servo actuators, Manipulators, Hydraulic systems' },
+  { id:'Electronics',   label:'Electronics & Control',icon:'🖥️', color:'linear-gradient(135deg,#6366f1,#3730a3)', desc:'Embedded controllers, STM32 boards, Data loggers, Signal conditioners' },
+];
+
+function render() {
+  const components = CMARS.getComponents().filter(c => c.projectId === project.id);
+  const grid = document.getElementById('cat-grid');
+  grid.innerHTML = CATEGORIES.map(cat => {
+    const count = components.filter(c => c.category === cat.id).length;
+    return `
+    <div class="cat-card" onclick="goComponents('${cat.id}')">
+      <div class="cat-icon" style="background:${cat.color}20">${cat.icon}</div>
+      <div class="cat-name">${cat.label}</div>
+      <div class="cat-desc">${cat.desc}</div>
+      <div class="cat-count"><strong>${count}</strong> component${count!==1?'s':''}</div>
+      <div class="cat-arrow">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function goComponents(catId) {
+  sessionStorage.setItem('cmars_category', catId);
+  location.href = 'components.html';
+}
+
+render();
+</script>
+</body>
+</html>

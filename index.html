@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMARS — Component Management & Asset Registry System</title>
+<link rel="stylesheet" href="global.css">
+<style>
+  .landing-hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    background: #020c18;
+  }
+  .ocean-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 100%, #0a2540 0%, #020c18 70%);
+    z-index: 0;
+  }
+  .ocean-rays {
+    position: absolute; inset: 0; z-index: 1;
+    background: 
+      linear-gradient(175deg, transparent 40%, rgba(0,140,255,0.03) 60%, transparent 70%),
+      linear-gradient(185deg, transparent 35%, rgba(0,200,180,0.04) 55%, transparent 65%),
+      linear-gradient(172deg, transparent 45%, rgba(0,100,200,0.025) 65%, transparent 75%);
+    animation: rayShift 12s ease-in-out infinite alternate;
+  }
+  @keyframes rayShift {
+    0% { opacity: 0.6; transform: scaleX(1); }
+    100% { opacity: 1; transform: scaleX(1.05); }
+  }
+  .particles {
+    position: absolute; inset: 0; z-index: 2; overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: rgba(0,180,255,0.4);
+    border-radius: 50%;
+    animation: float linear infinite;
+  }
+  @keyframes float {
+    0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 0.6; }
+    100% { transform: translateY(-100px) translateX(30px); opacity: 0; }
+  }
+  .nav {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.5rem 3rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo-mark {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #0080ff, #00c8b4);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; color: #fff; letter-spacing: -0.5px;
+  }
+  .logo-text {
+    font-size: 15px; font-weight: 600; color: #fff; letter-spacing: 0.5px;
+  }
+  .logo-sub {
+    font-size: 11px; color: rgba(255,255,255,0.4); letter-spacing: 1px; text-transform: uppercase;
+  }
+  .nav-right {
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .nav-badge {
+    font-size: 11px; color: rgba(255,255,255,0.4); letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 4px 10px; border: 1px solid rgba(255,255,255,0.1); border-radius: 20px;
+  }
+  .hero-content {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    position: relative; z-index: 10;
+    padding: 4rem 2rem; text-align: center;
+  }
+  .hero-eyebrow {
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: rgba(0,180,255,0.8); margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hero-eyebrow::before, .hero-eyebrow::after {
+    content: ''; flex: 1; max-width: 40px;
+    height: 1px; background: rgba(0,180,255,0.3);
+  }
+  .hero-title {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 700; color: #fff;
+    line-height: 1.1; letter-spacing: -1px;
+    margin-bottom: 1rem;
+  }
+  .hero-title span {
+    background: linear-gradient(90deg, #0094ff, #00d4b4);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-desc {
+    font-size: 1.05rem; color: rgba(255,255,255,0.45);
+    max-width: 480px; line-height: 1.7; margin-bottom: 3rem;
+  }
+  .enter-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, #0072e5, #00b8a0);
+    color: #fff; font-size: 15px; font-weight: 600;
+    padding: 14px 32px; border-radius: 40px;
+    text-decoration: none; border: none; cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 0 40px rgba(0,120,255,0.25);
+    letter-spacing: 0.3px;
+  }
+  .enter-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 60px rgba(0,120,255,0.4);
+  }
+  .enter-btn svg { width: 18px; height: 18px; }
+  .stats-row {
+    position: relative; z-index: 10;
+    display: flex; justify-content: center; gap: 3rem;
+    padding: 2rem 3rem;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .stat-item { text-align: center; }
+  .stat-num {
+    font-size: 1.5rem; font-weight: 700; color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-label {
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: rgba(255,255,255,0.3); margin-top: 2px;
+  }
+  .active-badge {
+    display: inline-block; margin-right: 6px;
+    width: 6px; height: 6px; background: #00e09a;
+    border-radius: 50%; animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+</style>
+</head>
+<body>
+<div class="landing-hero">
+  <div class="ocean-bg"></div>
+  <div class="ocean-rays"></div>
+  <div class="particles" id="particles"></div>
+
+  <nav class="nav">
+    <div class="nav-logo">
+      <div class="logo-mark">CM</div>
+      <div>
+        <div class="logo-text">CMARS</div>
+        <div class="logo-sub">NIOT · Chennai</div>
+      </div>
+    </div>
+    <div class="nav-right">
+      <span class="nav-badge">v2.0</span>
+    </div>
+  </nav>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow">National Institute of Ocean Technology</div>
+    <h1 class="hero-title">Component Management<br><span>& Asset Registry</span></h1>
+    <p class="hero-desc">Centralized inventory, calibration tracking, and deployment traceability for deep-sea research assets across NIOT vehicle programs.</p>
+    <a href="projects.html" class="enter-btn">
+      Enter Portal
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14M12 5l7 7-7 7"/>
+      </svg>
+    </a>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-item">
+      <div class="stat-num" id="s-projects">3</div>
+      <div class="stat-label"><span class="active-badge"></span>Active Projects</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const p = document.getElementById('particles');
+  for (let i = 0; i < 28; i++) {
+    const d = document.createElement('div');
+    d.className = 'particle';
+    d.style.cssText = `left:${Math.random()*100}%;animation-duration:${8+Math.random()*14}s;animation-delay:${Math.random()*10}s;opacity:${0.2+Math.random()*0.5};width:${1+Math.random()*2}px;height:${1+Math.random()*2}px`;
+    p.appendChild(d);
+  }
+
+  // Load stats from localStorage
+  const projects = JSON.parse(localStorage.getItem('cmars_projects') || '[]');
+  if (projects.length > 0) {
+    document.getElementById('s-projects').textContent = projects.length;
+  }
+</script>
+</body>
+</html>

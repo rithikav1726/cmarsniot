@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projects — CMARS</title>
+<link rel="stylesheet" href="global.css">
+<style>
+.page-bg {
+  min-height: 100vh; background: var(--bg);
+  background-image: radial-gradient(ellipse 100% 50% at 50% 100%, rgba(0,80,180,0.08) 0%, transparent 70%);
+}
+.projects-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem; margin-top: 2rem;
+}
+.project-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; overflow: hidden;
+  cursor: pointer; transition: all 0.25s;
+  position: relative;
+}
+.project-card:hover {
+  border-color: rgba(0,128,255,0.4);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,128,255,0.1);
+}
+.card-image-zone {
+  height: 180px; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, var(--surface2), var(--surface3));
+  display: flex; align-items: center; justify-content: center;
+}
+.card-image-zone img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform 0.4s;
+}
+.project-card:hover .card-image-zone img { transform: scale(1.04); }
+.card-image-placeholder {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  color: var(--text-muted);
+}
+.card-image-placeholder svg { opacity: 0.25; }
+.card-image-placeholder span { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+.upload-overlay {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.6);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.2s;
+}
+.project-card:hover .upload-overlay { opacity: 1; }
+.upload-overlay-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+  color: #fff; font-size: 13px; font-weight: 500;
+  padding: 8px 16px; border-radius: 20px; cursor: pointer;
+  backdrop-filter: blur(10px); transition: background 0.15s;
+}
+.upload-overlay-btn:hover { background: rgba(255,255,255,0.2); }
+.upload-input { display: none; }
+.card-body { padding: 1.4rem 1.5rem 1.5rem; }
+.card-tag {
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--accent2); font-weight: 600; margin-bottom: 6px;
+}
+.card-title {
+  font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px;
+  color: var(--text); margin-bottom: 1rem;
+}
+.card-stats {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px; margin-bottom: 1.2rem;
+}
+.stat-box {
+  background: var(--surface2); border-radius: 10px;
+  padding: 10px 12px;
+}
+.stat-box-num { font-size: 1.2rem; font-weight: 700; color: var(--text); }
+.stat-box-label { font-size: 11px; color: var(--text-muted); margin-top: 1px; letter-spacing: 0.3px; }
+.card-footer {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-enter-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: linear-gradient(135deg, #0072e5, #00b8a0);
+  color: #fff; font-size: 13px; font-weight: 600;
+  padding: 8px 18px; border-radius: 20px;
+  border: none; cursor: pointer; transition: all 0.2s;
+}
+.card-enter-btn:hover { transform: translateX(3px); }
+.card-enter-btn svg { width: 14px; height: 14px; }
+.page-header-wrap { margin-bottom: 0.5rem; }
+.page-sup {
+  font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--text-muted); margin-bottom: 6px;
+}
+</style>
+</head>
+<body class="page-bg">
+<nav class="app-nav">
+  <a href="index.html" class="nav-logo">
+    <div class="logo-mark">CM</div>
+    <div>
+      <div class="logo-text">CMARS</div>
+    </div>
+  </a>
+  <div class="nav-breadcrumb">
+    <a href="index.html">Home</a>
+    <span class="sep">›</span>
+    <span class="current">Projects</span>
+  </div>
+  <div class="nav-actions">
+    <button class="btn btn-primary" onclick="openAddProject()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+      New Project
+    </button>
+  </div>
+</nav>
+
+<div class="page-body">
+  <div class="page-header-wrap">
+    <div class="page-sup">NIOT — Research Assets</div>
+    <div class="section-header">
+      <div>
+        <div class="section-title">Vehicle Programs</div>
+        <div class="section-sub">Select a project to view and manage its components</div>
+      </div>
+    </div>
+  </div>
+  <div class="projects-grid" id="projects-grid"></div>
+</div>
+
+<!-- Add Project Modal -->
+<div class="modal-overlay" id="add-project-modal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title">New Project</div>
+      <button class="modal-close" onclick="closeAddProject()">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Project Name</label>
+      <input class="form-input" id="np-name" placeholder="e.g. ROV-7000" />
+    </div>
+    <div class="form-row-actions">
+      <button class="btn" onclick="closeAddProject()">Cancel</button>
+      <button class="btn btn-primary" onclick="addProject()">Create Project</button>
+    </div>
+  </div>
+</div>
+
+<script src="store.js"></script>
+<script>
+function render() {
+  const projects = CMARS.getProjects();
+  const components = CMARS.getComponents();
+  const grid = document.getElementById('projects-grid');
+
+  if (!projects.length) {
+    grid.innerHTML = `<div class="empty-state"><p>No projects yet. Create one above.</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = projects.map(p => {
+    const comps = components.filter(c => c.projectId === p.id);
+    const deployed = comps.reduce((s,c) => s + (c.internalDeployment||0), 0);
+    const total = comps.reduce((s,c) => s + (c.totalInventory||0), 0);
+    const imgEl = p.icon
+      ? `<img src="${p.icon}" alt="${p.name}" />`
+      : `<div class="card-image-placeholder">
+           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+           <span>No Image</span>
+         </div>`;
+    return `
+    <div class="project-card" id="card-${p.id}">
+      <div class="card-image-zone">
+        ${imgEl}
+        <div class="upload-overlay">
+          <label class="upload-overlay-btn" for="upload-${p.id}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Upload Image
+          </label>
+          <input class="upload-input" type="file" id="upload-${p.id}" accept="image/*" onchange="uploadIcon('${p.id}', this)" />
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-tag">NIOT Vehicle Program</div>
+        <div class="card-title">${p.name}</div>
+        <div class="card-stats">
+          <div class="stat-box">
+            <div class="stat-box-num">${comps.length}</div>
+            <div class="stat-box-label">Components</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-num">${deployed}</div>
+            <div class="stat-box-label">Deployed</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-num">${total - deployed}</div>
+            <div class="stat-box-label">In Lab</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-num">${total}</div>
+            <div class="stat-box-label">Total Assets</div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="badge badge-success"><span class="badge-dot"></span>Active</span>
+          <button class="card-enter-btn" onclick="goToCategories('${p.id}', '${p.name}')">
+            View Categories
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function goToCategories(pid, pname) {
+  sessionStorage.setItem('cmars_project', JSON.stringify({ id: pid, name: pname }));
+  window.location.href = 'categories.html';
+}
+
+function uploadIcon(pid, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const projects = CMARS.getProjects();
+    const idx = projects.findIndex(p => p.id === pid);
+    if (idx < 0) return;
+    projects[idx].icon = e.target.result;
+    CMARS.saveProjects(projects);
+    CMARS.toast('Project image updated');
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
+function openAddProject() { document.getElementById('add-project-modal').classList.add('open'); }
+function closeAddProject() { document.getElementById('add-project-modal').classList.remove('open'); }
+
+function addProject() {
+  const name = document.getElementById('np-name').value.trim().toUpperCase();
+  if (!name) return CMARS.toast('Enter a project name', 'error');
+  const projects = CMARS.getProjects();
+  if (projects.find(p => p.name === name)) return CMARS.toast('Project already exists', 'error');
+  projects.push({ id: name.toLowerCase().replace(/\s+/g,'-'), name, icon: null });
+  CMARS.saveProjects(projects);
+  CMARS.addAudit('Created project', name);
+  CMARS.toast(`Project ${name} created`);
+  closeAddProject();
+  document.getElementById('np-name').value = '';
+  render();
+}
+
+render();
+</script>
+</body>
+</html>

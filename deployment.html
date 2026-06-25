@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deployment — CMARS</title>
+<link rel="stylesheet" href="global.css">
+<style>
+.page-bg { min-height:100vh; background:var(--bg); }
+.tab-bar { display:flex; gap:4px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:4px; width:fit-content; margin-bottom:2rem; }
+.tab-btn { padding:8px 20px; border-radius:8px; font-size:14px; font-weight:500; cursor:pointer; border:none; background:transparent; color:var(--text-sec); transition:all 0.15s; }
+.tab-btn.active { background:linear-gradient(135deg,#0072e5,#00b8a0); color:#fff; }
+.tab-btn:hover:not(.active) { color:var(--text); background:var(--surface2); }
+.dep-table-wrap { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+.dep-table { width:100%; border-collapse:collapse; }
+.dep-table th { padding:11px 16px; text-align:left; font-size:11px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; color:var(--text-muted); background:var(--surface2); border-bottom:1px solid var(--border); }
+.dep-table td { padding:14px 16px; font-size:13.5px; border-bottom:1px solid var(--border); vertical-align:middle; }
+.dep-table tr:last-child td { border-bottom:none; }
+.dep-table tr:hover td { background:rgba(255,255,255,0.02); }
+.add-strip { display:flex; justify-content:flex-end; margin-bottom:1rem; }
+.org-name { font-weight:600; }
+.org-sub { font-size:12px; color:var(--text-muted); margin-top:2px; }
+</style>
+</head>
+<body class="page-bg">
+<nav class="app-nav">
+  <a href="index.html" class="nav-logo">
+    <div class="logo-mark">CM</div>
+    <div><div class="logo-text">CMARS</div></div>
+  </a>
+  <div class="nav-breadcrumb">
+    <a href="projects.html">Projects</a><span class="sep">›</span>
+    <a href="categories.html" id="bc-proj">—</a><span class="sep">›</span>
+    <a href="components.html">Components</a><span class="sep">›</span>
+    <a href="dashboard.html" id="bc-comp">Dashboard</a><span class="sep">›</span>
+    <span class="current">Deployment</span>
+  </div>
+  <div class="nav-actions">
+    <button class="btn" onclick="history.back()">← Back</button>
+  </div>
+</nav>
+
+<div class="page-body">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Deployment Traceability</div>
+      <div class="section-sub">Track where assets are deployed across NIOT programs and external collaborations</div>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn" id="tab-int" onclick="switchTab('internal')">🏛 Internal (NIOT)</button>
+    <button class="tab-btn" id="tab-col" onclick="switchTab('collaborative')">🤝 Collaborative / External</button>
+  </div>
+
+  <!-- Internal -->
+  <div id="panel-internal">
+    <div class="add-strip">
+      <button class="btn btn-primary" onclick="openAddInt()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Add Deployment Record
+      </button>
+    </div>
+    <div class="dep-table-wrap">
+      <table class="dep-table">
+        <thead>
+          <tr>
+            <th>Component</th><th>Vehicle</th><th>Project</th><th>Qty Deployed</th><th>Date</th><th>Responsible Engineer</th><th>Status</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="int-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Collaborative -->
+  <div id="panel-collaborative" style="display:none">
+    <div class="add-strip">
+      <button class="btn btn-primary" onclick="openAddCol()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Add External Record
+      </button>
+    </div>
+    <div class="dep-table-wrap">
+      <table class="dep-table">
+        <thead>
+          <tr>
+            <th>Organisation</th><th>Component</th><th>Qty</th><th>Issue Date</th><th>Expected Return</th><th>Point of Contact</th><th>Status</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="col-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Internal Modal -->
+<div class="modal-overlay" id="int-modal">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header">
+      <div class="modal-title">Add Internal Deployment</div>
+      <button class="modal-close" onclick="closeInt()">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Component Name *</label>
+        <input class="form-input" id="id-comp" placeholder="Component name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Vehicle</label>
+        <select class="form-select" id="id-vehicle">
+          <option>TS100</option><option>A6K</option><option>TIRAL300</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Project</label>
+        <select class="form-select" id="id-project">
+          <option>TS100</option><option>A6K</option><option>TIRAL300</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Qty Deployed</label>
+        <input class="form-input" id="id-qty" type="number" min="1" value="1" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Deployment Date</label>
+        <input class="form-input" id="id-date" type="date" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Responsible Engineer</label>
+        <input class="form-input" id="id-eng" placeholder="Engineer name" />
+      </div>
+    </div>
+    <div class="form-row-actions">
+      <button class="btn" onclick="closeInt()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveInt()">Save Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Collaborative Modal -->
+<div class="modal-overlay" id="col-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div class="modal-title">Add External Deployment</div>
+      <button class="modal-close" onclick="closeCol()">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Organisation Name *</label>
+        <input class="form-input" id="cd-org" placeholder="e.g. IIT Madras" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Component Name *</label>
+        <input class="form-input" id="cd-comp" placeholder="Component issued" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Project / Purpose</label>
+        <input class="form-input" id="cd-proj" placeholder="e.g. Monsoon Survey 2024" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Qty Issued</label>
+        <input class="form-input" id="cd-qty" type="number" min="1" value="1" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Issue Date</label>
+        <input class="form-input" id="cd-issue" type="date" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Expected Return</label>
+        <input class="form-input" id="cd-return" type="date" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Point of Contact</label>
+        <input class="form-input" id="cd-poc" placeholder="Name / designation" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-select" id="cd-status">
+          <option>Active</option><option>Returned</option><option>Overdue</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row-actions">
+      <button class="btn" onclick="closeCol()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCol()">Save Record</button>
+    </div>
+  </div>
+</div>
+
+<script src="store.js"></script>
+<script>
+const project = JSON.parse(sessionStorage.getItem('cmars_project') || 'null');
+const compId = sessionStorage.getItem('cmars_comp_id');
+const initMode = sessionStorage.getItem('cmars_dep_mode') || 'internal';
+if (!project) location.href = 'projects.html';
+
+document.getElementById('bc-proj').textContent = project?.name || '';
+const comp = CMARS.getComponents().find(c => c.id === compId);
+document.getElementById('bc-comp').textContent = comp?.name || 'Dashboard';
+if (comp) { document.getElementById('id-comp').value = comp.name; document.getElementById('cd-comp').value = comp.name; }
+
+function switchTab(tab) {
+  document.getElementById('panel-internal').style.display = tab==='internal' ? '' : 'none';
+  document.getElementById('panel-collaborative').style.display = tab==='collaborative' ? '' : 'none';
+  document.getElementById('tab-int').classList.toggle('active', tab==='internal');
+  document.getElementById('tab-col').classList.toggle('active', tab==='collaborative');
+  if (tab==='internal') renderInt(); else renderCol();
+}
+
+function statusBadge(s) {
+  const map = { 'Active':'badge-success','Returned':'badge-info','Overdue':'badge-danger' };
+  return `<span class="badge ${map[s]||'badge-warning'}">${s}</span>`;
+}
+function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '—'; }
+
+function renderInt() {
+  const deps = CMARS.getDeployments();
+  const tbody = document.getElementById('int-tbody');
+  if (!deps.length) { tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><p>No internal deployment records.</p></div></td></tr>`; return; }
+  tbody.innerHTML = deps.map(d => `
+    <tr>
+      <td><div class="org-name">${d.componentName||'—'}</div></td>
+      <td><span class="chip">${d.vehicle||'—'}</span></td>
+      <td>${d.project||'—'}</td>
+      <td><strong>${d.qtyDeployed||0}</strong></td>
+      <td>${fmtDate(d.deploymentDate)}</td>
+      <td>${d.engineer||'—'}</td>
+      <td>${statusBadge(d.status)}</td>
+      <td><button class="icon-btn del" onclick="delInt('${d.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      </button></td>
+    </tr>`).join('');
+}
+
+function renderCol() {
+  const deps = CMARS.getCollab();
+  const tbody = document.getElementById('col-tbody');
+  if (!deps.length) { tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><p>No external deployment records.</p></div></td></tr>`; return; }
+  tbody.innerHTML = deps.map(d => `
+    <tr>
+      <td><div class="org-name">${d.orgName||'—'}</div><div class="org-sub">${d.project||''}</div></td>
+      <td>${d.componentName||'—'}</td>
+      <td><strong>${d.qtyIssued||0}</strong></td>
+      <td>${fmtDate(d.issueDate)}</td>
+      <td>${fmtDate(d.expectedReturn)}</td>
+      <td>${d.poc||'—'}</td>
+      <td>${statusBadge(d.status)}</td>
+      <td><button class="icon-btn del" onclick="delCol('${d.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      </button></td>
+    </tr>`).join('');
+}
+
+function openAddInt() { document.getElementById('int-modal').classList.add('open'); }
+function closeInt() { document.getElementById('int-modal').classList.remove('open'); }
+function openAddCol() { document.getElementById('col-modal').classList.add('open'); }
+function closeCol() { document.getElementById('col-modal').classList.remove('open'); }
+
+function saveInt() {
+  const comp = document.getElementById('id-comp').value.trim();
+  if (!comp) return CMARS.toast('Component name required','error');
+  const deps = CMARS.getDeployments();
+  deps.push({ id:CMARS.uid(), componentName:comp, vehicle:document.getElementById('id-vehicle').value, project:document.getElementById('id-project').value, qtyDeployed:+document.getElementById('id-qty').value||1, deploymentDate:document.getElementById('id-date').value, engineer:document.getElementById('id-eng').value, status:'Active' });
+  CMARS.saveDeployments(deps);
+  CMARS.addAudit('Added internal deployment', comp);
+  CMARS.toast('Deployment record added');
+  closeInt(); renderInt();
+}
+
+function saveCol() {
+  const org = document.getElementById('cd-org').value.trim();
+  if (!org) return CMARS.toast('Organisation name required','error');
+  const deps = CMARS.getCollab();
+  deps.push({ id:CMARS.uid(), orgName:org, componentName:document.getElementById('cd-comp').value, project:document.getElementById('cd-proj').value, qtyIssued:+document.getElementById('cd-qty').value||1, issueDate:document.getElementById('cd-issue').value, expectedReturn:document.getElementById('cd-return').value, poc:document.getElementById('cd-poc').value, status:document.getElementById('cd-status').value });
+  CMARS.saveCollab(deps);
+  CMARS.addAudit('Added external deployment', org);
+  CMARS.toast('External record added');
+  closeCol(); renderCol();
+}
+
+function delInt(id) {
+  if (!confirm('Delete this deployment record?')) return;
+  CMARS.saveDeployments(CMARS.getDeployments().filter(d=>d.id!==id));
+  CMARS.toast('Record deleted'); renderInt();
+}
+function delCol(id) {
+  if (!confirm('Delete this external record?')) return;
+  CMARS.saveCollab(CMARS.getCollab().filter(d=>d.id!==id));
+  CMARS.toast('Record deleted'); renderCol();
+}
+
+switchTab(initMode);
+</script>
+</body>
+</html>

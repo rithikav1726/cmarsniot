@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Component Dashboard — CMARS</title>
+<link rel="stylesheet" href="global.css">
+<style>
+.page-bg { min-height:100vh; background:var(--bg); }
+.dash-grid { display:grid; grid-template-columns:1fr 340px; gap:1.5rem; align-items:start; }
+.main-col { display:flex; flex-direction:column; gap:1.5rem; }
+.side-col { display:flex; flex-direction:column; gap:1.5rem; }
+.info-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:1.5rem; }
+.info-card-title { font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted); margin-bottom:1rem; padding-bottom:8px; border-bottom:1px solid var(--border); }
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+.info-item label { display:block; font-size:11px; color:var(--text-muted); margin-bottom:3px; letter-spacing:0.3px; }
+.info-item span { font-size:14px; color:var(--text); font-weight:500; }
+.info-item.full { grid-column:1/-1; }
+.comp-header { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1.5rem; }
+.comp-title-block 
+.comp-eyebrow { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--accent2); margin-bottom:6px; }
+.comp-title { font-size:1.8rem; font-weight:800; letter-spacing:-0.5px; }
+.comp-subtitle { font-size:14px; color:var(--text-sec); margin-top:4px; }
+.comp-actions { display:flex; gap:8px; flex-shrink:0; }
+.inv-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.inv-box { background:var(--surface2); border-radius:12px; padding:1rem 1.2rem; text-align:center; }
+.inv-box-num { font-size:1.8rem; font-weight:800; color:var(--text); }
+.inv-box-label { font-size:11px; color:var(--text-muted); margin-top:3px; letter-spacing:0.5px; }
+.dep-btn {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 18px; border-radius:12px; cursor:pointer;
+  border:1px solid var(--border); background:var(--surface2);
+  transition:all 0.2s; margin-bottom:10px;
+}
+.dep-btn:hover { border-color:rgba(0,128,255,0.4); background:rgba(0,128,255,0.05); }
+.dep-btn-label { font-weight:600; font-size:15px; }
+.dep-btn-sub { font-size:12px; color:var(--text-muted); margin-top:2px; }
+.dep-btn-arrow { color:var(--text-muted); transition:transform 0.2s; }
+.dep-btn:hover .dep-btn-arrow { color:var(--accent); transform:translateX(4px); }
+.audit-list { display:flex; flex-direction:column; gap:8px; }
+.audit-item { display:flex; gap:10px; align-items:flex-start; }
+.audit-dot { width:8px; height:8px; border-radius:50%; background:var(--border-hi); margin-top:5px; flex-shrink:0; }
+.audit-text { font-size:13px; color:var(--text-sec); }
+.audit-time { font-size:11px; color:var(--text-muted); margin-top:2px; }
+.pdf-link { display:inline-flex; align-items:center; gap:6px; color:var(--accent); font-size:13px; cursor:pointer; }
+.pdf-link:hover { text-decoration:underline; }
+</style>
+</head>
+<body class="page-bg">
+<nav class="app-nav">
+  <a href="index.html" class="nav-logo">
+    <div class="logo-mark">CM</div>
+    <div><div class="logo-text">CMARS</div></div>
+  </a>
+  <div class="nav-breadcrumb">
+    <a href="projects.html">Projects</a><span class="sep">›</span>
+    <a href="categories.html" id="bc-proj">—</a><span class="sep">›</span>
+    <a href="components.html" id="bc-cat">—</a><span class="sep">›</span>
+    <span class="current" id="bc-comp">Dashboard</span>
+  </div>
+  <div class="nav-actions">
+    <button class="btn" onclick="history.back()">← Back</button>
+  </div>
+</nav>
+
+<div class="page-body">
+  <div id="dash-content"></div>
+</div>
+
+<script src="store.js"></script>
+<script>
+  if (!localStorage.getItem("userRole")) {
+  window.location.href = "login.html";
+}
+const project = JSON.parse(sessionStorage.getItem('cmars_project') || 'null');
+const compId = sessionStorage.getItem('cmars_comp_id');
+if (!compId || !project) location.href = 'projects.html';
+
+document.getElementById('bc-proj').textContent = project?.name || '';
+document.getElementById('bc-cat').textContent = sessionStorage.getItem('cmars_category') || '';
+
+function statusBadge(s) {
+  const map = { 'Deployed':'badge-info','In Lab':'badge-success','Partially Deployed':'badge-warning','Under Maintenance':'badge-danger' };
+  return `<span class="badge ${map[s]||'badge-info'}">${s||'Unknown'}</span>`;
+}
+
+function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '—'; }
+
+function calBadge(expiry) {
+  if (!expiry) return '<span style="color:var(--text-muted)">No calibration data</span>';
+  const diff = (new Date(expiry) - new Date()) / 86400000;
+  if (diff < 0) return `<span class="badge badge-danger">⚠ Expired ${fmtDate(expiry)}</span>`;
+  if (diff < 60) return `<span class="badge badge-warning">Expiring ${fmtDate(expiry)}</span>`;
+  return `<span class="badge badge-success">Valid until ${fmtDate(expiry)}</span>`;
+}
+
+function render() {
+  const comp = CMARS.getComponents().find(c => c.id === compId);
+  if (!comp) { document.getElementById('dash-content').innerHTML = '<p style="color:var(--text-muted);padding:2rem">Component not found.</p>'; return; }
+
+  document.getElementById('bc-comp').textContent = comp.name;
+  document.title = comp.name + ' — CMARS';
+
+  const lab = (comp.totalInventory||0) - (comp.internalDeployment||0) - (comp.collaborativeDeployment||0);
+  const auditLogs = CMARS.getAudit().filter(a => a.target === comp.name || a.target === comp.id).slice(0,5);
+
+  document.getElementById('dash-content').innerHTML = `
+  <div class="comp-header">
+    <div class="comp-title-block">
+      <div class="comp-eyebrow">${comp.category} · ${project.name}</div>
+      <div class="comp-title">${comp.name}</div>
+      <div class="comp-subtitle">${comp.manufacturer||''} ${comp.modelNumber ? '· '+comp.modelNumber : ''}</div>
+    </div>
+    <div class="comp-actions">
+    ${statusBadge(comp.status)}
+
+    ${localStorage.getItem("userRole") !== "viewer" ? `
+    <button class="btn btn-primary" onclick="editThis()">
+      Edit
+    </button>
+    ` : ""}
+
+</div>
+  </div>
+
+  <div class="inv-strip" style="margin-bottom:1.5rem">
+    <div class="inv-box">
+      <div class="inv-box-num">${comp.totalInventory||0}</div>
+      <div class="inv-box-label">Total Inventory</div>
+    </div>
+    <div class="inv-box">
+      <div class="inv-box-num" style="color:#60a5fa">${comp.internalDeployment||0}</div>
+      <div class="inv-box-label">In Operation</div>
+    </div>
+    <div class="inv-box">
+      <div class="inv-box-num" style="color:var(--success)">${lab}</div>
+      <div class="inv-box-label">Lab Available</div>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <div class="main-col">
+      <div class="info-card">
+        <div class="info-card-title">Component Details</div>
+        <div class="info-grid">
+          <div class="info-item"><label>Asset ID</label><span style="font-family:monospace">${comp.assetId||'—'}</span></div>
+          <div class="info-item"><label>Serial Number</label><span style="font-family:monospace">${comp.serialNumber||'—'}</span></div>
+          <div class="info-item"><label>Manufacturer</label><span>${comp.manufacturer||'—'}</span></div>
+          <div class="info-item"><label>Vendor / Supplier</label><span>${comp.vendor||'—'}</span></div>
+          <div class="info-item"><label>Model Number</label><span>${comp.modelNumber||'—'}</span></div>
+          <div class="info-item"><label>Assigned Vehicle</label><span>${comp.assignedVehicle||'Lab'}</span></div>
+          <div class="info-item"><label>Location</label><span>${comp.location||'—'}</span></div>
+          <div class="info-item"><label>Purchase Date</label><span>${fmtDate(comp.purchaseDate)}</span></div>
+          <div class="info-item"><label>Warranty Expiry</label><span>${fmtDate(comp.warrantyExpiry)}</span></div>
+          <div class="info-item"><label>Last Updated By</label><span>${comp.updatedBy||'Admin'}</span></div>
+          ${comp.remarks ? `<div class="info-item full"><label>Remarks</label><span style="line-height:1.6;color:var(--text-sec)">${comp.remarks}</span></div>` : ''}
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-card-title">Calibration & Certification</div>
+        <div class="info-grid">
+          <div class="info-item"><label>Last Calibration</label><span>${fmtDate(comp.calibrationDate)}</span></div>
+          <div class="info-item"><label>Calibration Status</label>${calBadge(comp.calibrationExpiry)}</div>
+          <div class="info-item full">
+            <label>Calibration Certificate</label>
+            ${comp.calibrationPdf
+              ? `<a class="pdf-link" onclick="openPdf('${comp.id}','cal')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  View Certificate PDF
+                </a>`
+              : '<span style="color:var(--text-muted);font-size:13px">No certificate uploaded</span>'}
+          </div>
+          <div class="info-item full">
+            <label>Datasheet</label>
+            ${comp.datasheetPdf
+              ? `<a class="pdf-link" onclick="openPdf('${comp.id}','ds')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  View Datasheet PDF
+                </a>`
+              : '<span style="color:var(--text-muted);font-size:13px">No datasheet uploaded</span>'}
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-card-title">Deployment Traceability</div>
+        <div class="dep-btn" onclick="goDeployment('internal')">
+          <div>
+            <div class="dep-btn-label">Internal Deployment</div>
+            <div class="dep-btn-sub">NIOT projects — how many units deployed to each vehicle</div>
+          </div>
+          <div class="dep-btn-arrow">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </div>
+        </div>
+        <div class="dep-btn" onclick="goDeployment('collaborative')">
+          <div>
+            <div class="dep-btn-label">Collaborative / External Deployment</div>
+            <div class="dep-btn-sub">External organisations using NIOT components</div>
+          </div>
+          <div class="dep-btn-arrow">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="info-card">
+        <div class="info-card-title">Audit Trail</div>
+        <div class="audit-list">
+          ${auditLogs.length
+            ? auditLogs.map(a => `
+              <div class="audit-item">
+                <div class="audit-dot"></div>
+                <div>
+                  <div class="audit-text">${a.action}</div>
+                  <div class="audit-time">${a.user} · ${new Date(a.ts).toLocaleString('en-IN')}</div>
+                </div>
+              </div>`).join('')
+            : '<p style="font-size:13px;color:var(--text-muted)">No audit entries yet.</p>'}
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-card-title">Quick Stats</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13px;color:var(--text-sec)">Deployment Rate</span>
+            <span style="font-size:14px;font-weight:700">${comp.totalInventory ? Math.round(((comp.internalDeployment||0)/(comp.totalInventory))*100) : 0}%</span>
+          </div>
+          <div style="background:var(--surface2);border-radius:6px;height:6px;overflow:hidden">
+            <div style="height:100%;width:${comp.totalInventory ? Math.round(((comp.internalDeployment||0)/comp.totalInventory)*100) : 0}%;background:linear-gradient(90deg,#0080ff,#00c8b4);border-radius:6px"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+            <span style="font-size:13px;color:var(--text-sec)">Category</span>
+            <span class="chip">${comp.category}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13px;color:var(--text-sec)">Project</span>
+            <span class="chip">${project.name}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13px;color:var(--text-sec)">Record Updated</span>
+            <span style="font-size:12px;color:var(--text-muted)">${fmtDate(comp.updatedAt)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function editThis() {
+  location.href = 'components.html';
+}
+
+function goDeployment(mode) {
+  sessionStorage.setItem('cmars_dep_mode', mode);
+  location.href = 'deployment.html';
+}
+
+function openPdf(id, type) {
+  const comp = CMARS.getComponents().find(c => c.id === id);
+  if (!comp) return;
+  const data = type === 'cal' ? comp.calibrationPdf : comp.datasheetPdf;
+  if (!data) return;
+  const w = window.open();
+  w.document.write(`<iframe src="${data}" style="width:100%;height:100vh;border:none"></iframe>`);
+}
+
+render();
+</script>
+</body>
+</html>
